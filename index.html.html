@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Math Obby Challenge</title>
+<meta name="claude:search" content="Game parkour (obby) 3D third-person. Pemain memilih karakter, melompati platform di langit, melewati 10 level dengan balok bergerak, baling-baling berputar, lantai runtuh, jebakan duri, platform bergerak, jembatan sempit, lalu menjawab soal peluang majemuk di setiap gerbang. Jawaban salah mengulang zona. Ada joystick virtual, musik santai di lobi, suara pujian, dan pembahasan.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b3c5d;font-family:"Trebuchet MS",system-ui,sans-serif;color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:5;padding:2vh 3vw}
+.ov[hidden],#hud[hidden],[hidden]{display:none!important}
+.card{background:rgba(255,252,240,.94);color:#12395a;border-radius:22px;padding:clamp(10px,2.4vh,20px) clamp(14px,2.4vw,24px);max-width:540px;max-height:94vh;overflow:auto;box-shadow:0 12px 40px #0006;font-size:clamp(12px,2.6vh,16px)}
+.card,.card *{touch-action:pan-y}
+h1{margin:0 0 4px;font-size:clamp(18px,5vh,30px);color:#d6336c}
+.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+.btn,.sel,.op{border:0;border-radius:14px;padding:.6em 1.1em;font:inherit;font-weight:700;cursor:pointer;background:#f76707;color:#fff}
+.sel{background:#dfeaf2;color:#12395a}.sel.on{background:#1b7fbd;color:#fff}
+.sw{width:34px;height:34px;border-radius:50%;border:3px solid #fff;padding:0}.sw.on{outline:3px solid #12395a}
+input{font:inherit;padding:.4em .6em;border-radius:10px;border:2px solid #9ab;width:9em}
+.op{display:block;width:100%;margin:4px 0;padding:.45em 1em;background:#e3f0fa;color:#12395a;text-align:left}
+.op.g{background:#2eb872;color:#fff}.op.r{background:#e5484d;color:#fff}
+#qt{font-size:1.15em;font-weight:700;margin:6px 0 10px}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:3;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+#hud>*{position:absolute;pointer-events:auto}
+.pill{background:#0a2a48b0;border-radius:14px;padding:6px 12px;font-weight:700;font-size:clamp(12px,3vh,17px)}
+#hl{left:12px;top:10px}#ms{left:50%;top:10px;transform:translateX(-50%);pointer-events:none}
+#mu{right:12px;top:10px;border:0;font-size:20px;cursor:pointer}
+#jz{left:5vw;bottom:7vh;width:150px;height:150px;border-radius:50%;background:#ffffff33;border:3px solid #ffffffaa}
+#jk{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px;border-radius:50%;background:#ffffffcc;box-shadow:0 3px 10px #0005;pointer-events:none}
+#bt{right:5vw;bottom:7vh;display:flex;gap:16px;align-items:flex-end}
+#bt button{border:3px solid #fff;border-radius:50%;color:#fff;font-weight:700;font-family:inherit;cursor:pointer;line-height:1.1}
+#bj{width:96px;height:96px;background:#f76707cc;font-size:15px}#br{width:70px;height:70px;background:#1b7fbdcc;margin-bottom:60px;font-size:13px}
+#tt{left:50%;top:30%;transform:translateX(-50%);opacity:0;transition:opacity .3s;font-size:clamp(16px,4vh,24px);font-weight:800;text-shadow:0 2px 8px #000;pointer-events:none;text-align:center}
+#fl{position:fixed;inset:0;background:red;opacity:0;transition:opacity .4s;pointer-events:none;z-index:4}
+#rot{display:none;z-index:30;background:#0b3c5d;font-size:22px;text-align:center}
+@media (orientation:portrait){#rot{display:flex}}
+</style></head><body>
+<div id="fl"></div>
+<div id="lobby" class="ov" style="justify-content:flex-start"><div class="card">
+<h1>🧗 Math Obby Challenge</h1><div>Petualangan Dunia Peluang • Peluang Majemuk</div>
+<div id="p0"><div class="row"><label>Nama <input id="nm" maxlength="12" value="Safalilla"></label><label>Kelas <input id="kl" maxlength="8" value="XII.7" style="width:5em"></label></div>
+<div class="row"><button class="sel on" data-g="m">👦 Laki-laki</button><button class="sel" data-g="f">👧 Perempuan</button></div><div class="row" id="cols"></div>
+<div>Lompati platform di langit, hindari balok merah, dan jawab soal di setiap gerbang!</div></div>
+<div id="px" hidden></div>
+<div class="row" style="justify-content:space-between"><button class="sel" id="pv" hidden>◀ Kembali</button><button class="btn" id="nx">Lanjut ▶</button><button class="btn" id="go" hidden>▶ Mulai Parkour</button></div></div></div>
+<div id="hud" hidden><div id="hl" class="pill"></div><div id="ms" class="pill"></div><button id="mu" class="pill">🔊</button>
+<div id="jz"><div id="jk"></div></div><div id="bt"><button id="br">⚡<br>Lari</button><button id="bj">⤒<br>Lompat</button></div><div id="tt"></div></div>
+<div id="qz" class="ov" hidden style="background:#0008"><div class="card" style="width:min(560px,94vw)"><div style="color:#d6336c;font-weight:800" id="qh"></div><div id="qt"></div><div id="qo"></div><div id="qr" style="font-weight:800;margin-top:4px"></div></div></div>
+<div id="en" class="ov" hidden style="background:#000a"><div class="card" style="text-align:center"><h1>🏆 Kamu sampai di puncak!</h1><div id="et"></div><p><button class="btn" onclick="location.reload()">↻ Main lagi</button></p></div></div>
+<div id="rot" class="ov">📱 Putar layar ke mode landscape ↻</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),T=THREE;
+/* ===== SOAL: [soal, pilihan, indeks benar, pembahasan] ===== */
+const Q=[
+[["Sebuah dadu dilempar satu kali. Peluang muncul angka 6 adalah ....","1/2|1/3|1/6|1/4",2,"Ruang sampel ada 6, angka 6 hanya 1 → 1/6."],["Jika peluang hujan hari ini 0,3, peluang tidak hujan adalah ....","0,2|0,3|0,6|0,7",3,"Peluang komplemen: P(Aᶜ) = 1 − 0,3 = 0,7."]],
+[["Sebuah dadu dilempar satu kali. Peluang muncul angka genap adalah ....","1/6|1/3|1/2|2/3",2,"Genap = {2, 4, 6} → 3/6 = 1/2."],["Dua koin dilempar bersamaan. Peluang kedua koin menunjukkan gambar adalah ....","1/2|1/3|1/4|3/4",2,"Saling bebas: 1/2 × 1/2 = 1/4."]],
+[["Dadu dilempar sekali. A = angka genap, B = angka lebih dari 4. Tentukan P(A ∩ B).","1/6|1/3|1/2|2/3",0,"A = {2,4,6}, B = {5,6}. Irisan = {6} → 1/6."],["Dadu dilempar sekali. Peluang muncul angka 2 atau angka 5 adalah ....","1/6|1/3|1/2|2/3",1,"Saling lepas: 1/6 + 1/6 = 1/3."]],
+[["Kotak berisi 4 bola merah, 3 biru, 3 kuning. Diambil dua bola berturut-turut tanpa pengembalian. Peluang keduanya merah adalah ....","2/15|4/25|1/5|2/9",0,"Tanpa pengembalian: 4/10 × 3/9 = 12/90 = 2/15."],["Satu kartu diambil dari 52 kartu remi. Peluang terambil kartu hati atau kartu raja adalah ....","17/52|4/13|3/13|1/4",1,"P = 13/52 + 4/52 − 1/52 (raja hati dihitung sekali) = 16/52 = 4/13."]],
+[["Kotak berisi 5 bola merah, 4 biru, 3 hijau. Diambil dua bola tanpa pengembalian. Peluang keduanya biru adalah ....","1/11|1/9|1/6|1/12",0,"Total 12 bola. 4/12 × 3/11 = 12/132 = 1/11."],["Dadu dilempar sekali. Jika diketahui angka yang muncul lebih dari 2, peluang angka genap adalah ....","1/3|1/2|2/3|3/4",1,"Syarat {3,4,5,6}; genap {4,6} → 2/4 = 1/2."]],
+[["Kotak berisi 4 bola merah dan 6 biru. Diambil dua bola tanpa pengembalian. Jika bola pertama merah, peluang bola kedua biru adalah ....","3/5|2/3|1/2|4/9",1,"Sisa 9 bola, 6 di antaranya biru → 6/9 = 2/3."],["Dua dadu dilempar bersamaan. Jika jumlah kedua mata dadu 8, peluang dadu pertama menunjukkan angka 3 adalah ....","1/6|1/5|1/4|1/3",1,"Jumlah 8: (2,6),(3,5),(4,4),(5,3),(6,2) = 5 kemungkinan. Dadu pertama 3 hanya 1 → 1/5."]],
+[["Sebuah dadu dilempar tiga kali. Peluang muncul angka genap tepat dua kali adalah ....","1/4|3/8|1/2|5/8",1,"Tiga posisi untuk 2 genap: 3 × (1/2)³ = 3/8."],["Sebuah dadu dilempar dua kali. Peluang hasil lemparan pertama lebih besar dari lemparan kedua adalah ....","1/3|5/12|1/2|7/12",1,"Dari 36 pasangan, 6 sama; sisanya 30 dibagi dua → 15/36 = 5/12."]],
+[["Dua dadu dilempar bersamaan. Peluang jumlah mata dadu 8 atau hasil kali 12 adalah ....","5/36|1/6|7/36|1/4",2,"Jumlah 8 ada 5, hasil kali 12 ada 4, irisan (2,6) & (6,2) = 2 → (5+4−2)/36 = 7/36."],["Kotak berisi 6 bola merah dan 4 putih. Dua bola diambil tanpa pengembalian. Jika paling sedikit satu merah, peluang keduanya merah adalah ....","1/3|5/13|3/5|1/2",1,"Total C(10,2)=45. Tanpa merah C(4,2)=6, jadi ≥1 merah = 39. Keduanya merah C(6,2)=15 → 15/39 = 5/13."],["Sebuah koin dilempar lima kali. Peluang muncul gambar tepat tiga kali adalah ....","3/16|5/16|3/8|1/2",1,"C(5,3) = 10 dari 2⁵ = 32 → 10/32 = 5/16."]]];
+Q.splice(7,0,[["Kotak berisi 5 bola merah, 4 biru, 3 putih. Diambil tiga bola tanpa pengembalian. Peluang terambil satu merah, satu biru, dan satu putih (urutan bebas) adalah ....","3/11|1/4|5/22|2/11",0,"Cara memilih: 5×4×3 = 60. Total C(12,3) = 220. Peluang = 60/220 = 3/11."],["Dari 40 siswa, 22 suka Matematika, 18 suka Fisika, dan 10 suka keduanya. Peluang siswa tidak menyukai keduanya adalah ....","1/4|3/10|1/3|3/4",0,"Gabungan = 22 + 18 − 10 = 30. Tidak keduanya = 40 − 30 = 10 → 10/40 = 1/4."],["Dua dadu dilempar bersamaan. Peluang jumlah mata dadu lebih dari 9 atau kedua dadu sama adalah ....","1/3|5/18|1/4|7/36",1,"Jumlah > 9 ada 6, kedua sama ada 6, irisan (5,5) & (6,6) = 2 → (6+6−2)/36 = 10/36 = 5/18."]],[["Kotak berisi 4 bola merah, 5 biru, 3 kuning. Tiga bola diambil tanpa pengembalian. Peluang terambil dua merah dan satu biru adalah ....","3/22|1/11|5/22|1/6",0,"C(4,2)×C(5,1) = 6×5 = 30. Total C(12,3) = 220 → 30/220 = 3/22."],["Kotak berisi 6 bola merah dan 4 putih. Tiga bola diambil tanpa pengembalian. Peluang ketiganya berwarna sama adalah ....","1/6|1/5|1/4|1/3",1,"Merah semua C(6,3)=20, putih semua C(4,3)=4 → 24. Total C(10,3)=120 → 24/120 = 1/5."],["Dari 52 kartu remi diambil dua kartu berturut-turut tanpa pengembalian. Peluang keduanya As adalah ....","1/169|1/221|1/204|1/26",1,"4/52 × 3/51 = 12/2652 = 1/221."]]);
+[["1/12","0,4"],["3/4","1/8"],["5/6","1/4"],["4/15","5/13"],["1/8","1/4"],["1/3","2/5"],["1/8","1/6"],["1/5","1/2","5/12"],["3/11","2/5","1/52"],["1/9","2/5","1/4"]].forEach((z,i)=>z.forEach((e,j)=>Q[i][j][1]+='|'+e));
+const PG=[["🎯 Tujuan Pembelajaran","<ol><li>Memahami pengertian peluang majemuk.</li><li>Membedakan kejadian saling lepas dan tidak saling lepas.</li><li>Membedakan kejadian saling bebas dan tidak saling bebas.</li><li>Menentukan peluang gabungan dan irisan.</li><li>Menghitung peluang bersyarat.</li><li>Menyelesaikan masalah sehari-hari dengan peluang majemuk.</li></ol>"],
+["📘 Peluang Majemuk & Gabungan","<p>Peluang majemuk adalah peluang dua atau lebih kejadian dalam satu percobaan, misalnya melempar dua koin.</p><p><b>Gabungan (A atau B):</b> P(A∪B) = P(A) + P(B) − P(A∩B)<br>Jika saling lepas: P(A∪B) = P(A) + P(B)</p>"],
+["🔗 Irisan & Saling Bebas","<p><b>Irisan (A dan B)</b>, jika saling bebas: P(A∩B) = P(A) × P(B).</p><p><b>Saling bebas:</b> kejadian pertama tidak memengaruhi kejadian kedua (melempar koin dua kali).<br><b>Tidak saling bebas:</b> mengambil bola tanpa pengembalian.</p>"],
+["❓ Bersyarat & Komplemen","<p><b>Bersyarat:</b> P(A|B) = P(A∩B) / P(B), dengan P(B) ≠ 0.<br><b>Komplemen:</b> P(Aᶜ) = 1 − P(A).</p><p>Contoh: koin dilempar 2 kali, gambar dua kali → 1/2 × 1/2 = 1/4.</p>"],
+["🎮 Siap Parkour?","<p>Joystick kiri untuk bergerak, <b>Lompat</b> dan <b>Lari</b> di kanan, geser layar untuk memutar kamera. Lewati 10 zona: loncati platform, hindari balok merah dan baling-baling, seberangi jembatan sempit dan platform bergerak, waspada lantai runtuh dan jebakan duri, lalu jawab soal di gerbang. Jatuh = ulang dari checkpoint. Jawaban salah = ulang zona itu.</p>"]];
+let pi=0;function showP(){$('p0').hidden=pi>0;const x=$('px');x.hidden=pi==0;if(pi>0)x.innerHTML='<b>'+PG[pi-1][0]+'</b>'+PG[pi-1][1];$('pv').hidden=pi==0;$('nx').hidden=pi==PG.length;$('go').hidden=pi<PG.length}
+$('nx').onclick=()=>{pi++;showP()};$('pv').onclick=()=>{pi--;showP()};addEventListener('pointerdown',()=>ainit(),{once:true});
+const YES=["Selamat, Anda berhasil! Keren!","Mantap, lanjutkan!","Hebat, jawabanmu benar!","Luar biasa, pertahankan!"],NO=["Tidak apa, disimak ya pembahasannya.","Tidak apa, jangan menyerah.","Hampir, ayo semangat lagi!"];
+function say(a){const s=a[Math.random()*a.length|0];if(!mut&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.lang='id-ID';const v=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith('id'));if(v)u.voice=v;u.pitch=1.1;speechSynthesis.speak(u)}return s}
+/* ===== AUDIO ===== */
+let AC,MG,B,vol=.9,mut=0;
+const SC=[261.63,293.66,329.63,392,440,523.25,587.33,659.25],CH=[[261.63,329.63,392],[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66]];
+function ainit(){if(AC){AC.resume();return}AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=0;MG.connect(AC.destination);B=AC.createGain();B.connect(MG);
+ const dl=AC.createDelay(1),fb=AC.createGain();dl.delayTime.value=.5;fb.gain.value=.4;B.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(MG);setVol(vol)}
+function setVol(v){vol=v;if(AC)MG.gain.setTargetAtTime(mut?0:v,AC.currentTime,.25)}
+function note(f,t,d,v,ty){const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+(d>3?1:.04));g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(B);o.start(t);o.stop(t+d+.1)}
+let beat=0;setInterval(()=>{if(!AC||vol<=0||mut)return;const t=AC.currentTime+.05;beat++;if(beat%4==1)CH[(beat>>2)%4].forEach(f=>note(f,t,4.5,.06,'sine'));if(Math.random()<.7)note(SC[Math.random()*8|0],t,1.8,.08,'triangle')},620);
+/* ===== THREE ===== */
+const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
+const sc=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.1,450),ck=new T.Clock();
+function rs(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+sc.add(new T.DirectionalLight(0xfff2d0,.95),new T.HemisphereLight(0xcfeaff,0x7a9ac0,.8));sc.children[0].position.set(40,70,30);
+const M=(c,o)=>new T.MeshLambertMaterial(Object.assign({color:c},o||{}));
+const mesh=(g,c,x,y,z,p)=>{const m=new T.Mesh(g,M(c));m.position.set(x,y,z);if(p)p.add(m);return m};
+function spr(t,c){const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');g.font='bold 96px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=c;g.strokeStyle='#fff';g.lineWidth=8;g.strokeText(t,64,70);g.fillText(t,64,70);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cv),fog:false}));s.scale.set(2.4,2.4,1);return s}
+const CC=[0xe63946,0x2a9d8f,0xf4a261,0x7b5cff];let G='m',CI=0,ch=null;
+function mk(g,c){const o=new T.Group(),sk=0xf1c27d,hr=g=='f'?0x4a2a18:0x2b1b12,f=g=='f';
+ const limb=(x,y,w,h,col)=>{const p=new T.Group();p.position.set(x,y,0);o.add(p);mesh(new T.BoxGeometry(w,h,w),col,0,-h/2,0,p);return p};
+ o.ll=limb(-.2,.85,.28,.85,f?sk:0x2d3a6b);o.rl=limb(.2,.85,.28,.85,f?sk:0x2d3a6b);mesh(new T.BoxGeometry(.7,.8,.4),c,0,1.25,0,o);o.la=limb(-.5,1.6,.22,.75,sk);o.ra=limb(.5,1.6,.22,.75,sk);
+ mesh(new T.SphereGeometry(.34,16,12),sk,0,1.92,0,o);mesh(new T.SphereGeometry(.37,16,12,0,6.283,0,1.57),hr,0,1.98,-.05,o);
+ if(f){mesh(new T.BoxGeometry(.62,.85,.2),hr,0,1.6,-.27,o);mesh(new T.CylinderGeometry(.36,.62,.55,16),c,0,.95,0,o);mesh(new T.SphereGeometry(.14,8,8),0xff6fa5,.3,2.2,-.1,o)}
+ mesh(new T.SphereGeometry(.05,8,8),0x111111,-.12,1.9,.31,o);mesh(new T.SphereGeometry(.05,8,8),0x111111,.12,1.9,.31,o);return o}
+function setChar(){if(ch)sc.remove(ch);ch=mk(G,CC[CI]);sc.add(ch)}
+/* ===== OBBY ===== */
+const ZC=[0x4cc9f0,0x80ed99,0xffd166,0xf78fb3,0xb388eb,0xff9f43,0x2ec4b6,0x3bc9db,0x9775fa,0xef476f],ZN=['Pemula 🌱','Pemula 🌱','Penjelajah 🧭','Petualang 🏆','Ahli 🔥','Ahli 🔥','Master 👑','Master 👑','Master 👑','Final Boss 🐉'],SEG=['JB','JM','BJP','JTC','SMB','PCJT','SBCM','TPSJ','MCPST','SPCTBM'];
+let PL=[],MV=[],GT=[],ZS=[],CT=[],MP=[],SP=[],TS=[],FZ=0,chk,sd=11,state='lobby',yaw=0,pit=.45;
+const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const P={x:0,y:0,z:-3,vy:0,ry:0,ok:0,tot:0,fl:0,zi:0,gr:1,co:0,cd:0};
+function build(){
+ sc.background=new T.Color(0x8fd8ff);sc.fog=new T.Fog(0x8fd8ff,70,240);const W=new T.Group();sc.add(W);
+ const pad=(x,z0,w,d,t,c,col)=>{const m=mesh(new T.BoxGeometry(w,1,d),c,x,t-.5,z0-d/2,W),b={x1:x-w/2,x2:x+w/2,z1:z0-d,z2:z0,t,m,y0:t-.5,col};PL.push(b);if(col)CT.push(b);return z0-d};
+ let cz=0,cx=0,cy=0;
+ for(let k=0;k<10;k++){const c=ZC[k];ZS.push([cx,cy,cz-3]);cz=pad(cx,cz,7,6,cy,c);
+  for(const s of SEG[k]){
+   if(s=='J'){const n=3+(k>>1),w=Math.max(2.4,3.4-k*.1),g=Math.min(4.5,3+k*.17);for(let i=0;i<n;i++){const nx=Math.max(-4,Math.min(4,cx+(rnd()-.5)*4.4)),ny=Math.max(0,Math.min(3,cy+[0,0,.6,-.6][rnd()*4|0]));cz=pad(nx,cz-g,w,w,ny,c);cx=nx;cy=ny}cz=pad(cx,cz-3,5,5,cy,c)}
+   else if(s=='B'){cz=pad(cx,cz,1.3,10+k*1.5,cy,0x9a6b3a);cz=pad(cx,cz,5,5,cy,c)}
+   else if(s=='S'){const z0=cz;cz=pad(cx,cz,10,10,cy,c);const g=new T.Group();g.position.set(cx,cy,z0-5);mesh(new T.BoxGeometry(8.4,1.1,.6),0xe5484d,0,.55,0,g);mesh(new T.CylinderGeometry(.7,.7,1.6,10),0x555555,0,.8,0,g);W.add(g);SP.push({g,x:cx,z:z0-5,y:cy,sp:(k%2?-1:1)*(1.3+k*.14),ph:rnd()*6})}
+   else if(s=='C'){const n=4+(k>>2);for(let i=0;i<n;i++)cz=pad(cx,cz-(i?.8:0),3.2,3.2,cy,0xffa94d,1);cz=pad(cx,cz-.8,5,5,cy,c)}
+   else if(s=='P'){const L=9+(k>>1),mid=cz-L/2,m=mesh(new T.BoxGeometry(3.6,1,3.6),0x4dabf7,cx,cy-.5,mid,W),b={x1:cx-1.8,x2:cx+1.8,z1:mid-1.8,z2:mid+1.8,t:cy,m,mid,A:(L-3.6)/2,sp:.8+k*.06,ph:rnd()*6,dz:0,mp:1};PL.push(b);MP.push(b);cz=pad(cx,cz-L,5,5,cy,c)}
+   else if(s=='T'){const z0=cz;cz=pad(cx,cz,9,14,cy,c);for(let i=0;i<3;i++){const z=z0-3.5-i*3.5,m=mesh(new T.BoxGeometry(8.4,1,1.2),0x666666,cx,cy+.05,z,W);TS.push({m,x:cx,z,y:cy,ph:i*.8+rnd(),per:2.6-k*.1})}}
+   else{const z0=cz;cz=pad(cx,cz,9,16,cy,c);for(let i=0;i<3;i++)MV.push({m:mesh(new T.BoxGeometry(2,1.6,2),0xe5484d,cx,cy+.8,z0-4-i*4,W),x0:cx,z:z0-4-i*4,y:cy,sp:1.6+k*.15,ph:i*2.1})}}
+  cz=pad(cx,cz,8,8,cy,c);const dz=cz+.6,m=mesh(new T.BoxGeometry(8,4,.8),0x8a5a2b,cx,cy+2,dz,W),sp=spr('🔒','#d6336c');sp.position.set(cx,cy+5.5,dz);W.add(sp);
+  [-4.3,4.3].forEach(d=>mesh(new T.CylinderGeometry(.5,.5,6,10),0xffd23f,cx+d,cy+3,dz,W));GT.push({x:cx,z:dz,m,sp,open:0})}
+ ZS.push([cx,cy,cz-3]);cz=pad(cx,cz,10,10,cy,0xffd23f);FZ=cz+8;mesh(new T.CylinderGeometry(.5,.9,1.5,12),0xffd23f,cx,cy+.75,cz+5,W);mesh(new T.SphereGeometry(1,16,12),0xffd23f,cx,cy+2.4,cz+5,W);
+ const sea=mesh(new T.PlaneGeometry(3000,3000),0xe8f6ff,0,-40,-400,W);sea.rotation.x=-1.5708;
+ for(let n=0;n<45;n++){const g=new T.Group();g.position.set((rnd()<.5?-1:1)*(30+rnd()*110),-25+rnd()*60,40-rnd()*cz*-1.1);for(let i=0;i<4;i++){const s=mesh(new T.SphereGeometry(4+rnd()*4,8,6),0xffffff,i*5-7,rnd()*2,rnd()*3,g);s.scale.y=.6}W.add(g)}
+ for(let n=0;n<28;n++){const x=(rnd()<.5?-1:1)*(30+rnd()*60),r=5+rnd()*6,z=-rnd()*(-cz)-10;mesh(new T.CylinderGeometry(r,r*.9,1.5,10),0x5fc15a,x,-8+rnd()*10,z,W);mesh(new T.ConeGeometry(r*.9,r*1.4,10),0x8a6a4a,x,-9.5+0,z,W).rotation.x=3.14159}
+ chk=ZS[0]}
+function resp(){P.x=chk[0];P.y=chk[1]+.2;P.z=chk[2];P.vy=0;P.fl++;$('fl').style.opacity=.5;setTimeout(()=>$('fl').style.opacity=0,200);hud()}
+/* ===== UI ===== */
+const J={x:0,y:0},K={};let JMP=0,RUN=0,jid=null;const jz=$('jz');
+function jm(e){const r=jz.getBoundingClientRect(),m=r.width/2*.8;let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const l=Math.hypot(dx,dy);if(l>m){dx*=m/l;dy*=m/l}J.x=dx/m;J.y=-dy/m;$('jk').style.transform=`translate(${dx}px,${dy}px)`}
+jz.onpointerdown=e=>{jid=e.pointerId;jz.setPointerCapture(jid);jm(e)};jz.onpointermove=e=>{if(e.pointerId==jid)jm(e)};jz.onpointerup=jz.onpointercancel=()=>{jid=null;J.x=J.y=0;$('jk').style.transform=''};
+$('bj').onpointerdown=()=>JMP=.15;$('br').onpointerdown=()=>RUN=1;$('br').onpointerup=$('br').onpointerleave=$('br').onpointercancel=()=>RUN=0;
+addEventListener('keydown',e=>{K[e.key.toLowerCase()]=1;if(e.key==' ')JMP=.15});addEventListener('keyup',e=>K[e.key.toLowerCase()]=0);
+let dr=null,lx=0,ly=0;const cv=R.domElement;cv.onpointerdown=e=>{dr=e.pointerId;lx=e.clientX;ly=e.clientY};
+cv.onpointermove=e=>{if(e.pointerId!=dr||state!='play')return;yaw-=(e.clientX-lx)*.006;pit=Math.max(.15,Math.min(1.1,pit+(e.clientY-ly)*.004));lx=e.clientX;ly=e.clientY};cv.onpointerup=cv.onpointercancel=()=>dr=null;
+$('mu').onclick=()=>{mut=!mut;$('mu').textContent=mut?'🔇':'🔊';setVol(vol)};
+function toast(s){const e=$('tt');e.textContent=s;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2200)}
+function hud(){$('hl').textContent='⭐ '+P.ok*10+'   💥 jatuh '+P.fl;$('ms').textContent='Zona '+(P.zi+1)+'/10 — '+ZN[Math.min(P.zi,9)]}
+document.querySelectorAll('.sel[data-g]').forEach(b=>b.onclick=()=>{G=b.dataset.g;document.querySelectorAll('.sel[data-g]').forEach(x=>x.classList.toggle('on',x==b));setChar()});
+CC.forEach((c,i)=>{const b=document.createElement('button');b.className='sw'+(i?'':' on');b.style.background='#'+c.toString(16).padStart(6,'0');b.onclick=()=>{CI=i;document.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x==b));setChar()};$('cols').appendChild(b)});
+$('go').onclick=()=>{ainit();setVol(.45);$('lobby').hidden=true;$('hud').hidden=false;state='play';resp();P.fl=0;hud();toast('Semangat, '+($('nm').value||'Pemain')+' (Kelas '+$('kl').value+')! 🧗')};
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}};
+function ask(pool,cb){let q=pool.filter(x=>!x.u);if(!q.length){pool.forEach(x=>x.u=0);q=pool.slice()}q=q[Math.random()*q.length|0];q.u=1;
+ state='quiz';J.x=J.y=0;setVol(0);$('qh').textContent='🧩 Gerbang Zona '+(P.zi+1);const o=q[1].split('|').map((s,i)=>[s,i==q[2]]);shuf(o);$('qt').textContent=q[0];const bx=$('qo');bx.innerHTML='';$('qr').textContent='';
+ o.forEach(([s,ok],ix)=>{const b=document.createElement('button');b.className='op';b.textContent='ABCDE'[ix]+'. '+s;b.onclick=()=>{[...bx.children].forEach(x=>x.disabled=true);P.tot++;
+  const fin=()=>{$('qz').hidden=true;state='play';setVol(.45);if(window.speechSynthesis)speechSynthesis.cancel();cb(ok)};
+  if(ok){P.ok++;b.classList.add('g');$('qr').textContent='✅ '+say(YES)+' (+10 poin)';setTimeout(fin,2300)}
+  else{b.classList.add('r');[...bx.children].forEach((x,i)=>{if(o[i][1])x.classList.add('g')});$('qr').innerHTML='❌ '+say(NO)+'<div style="font-weight:400;margin:6px 0">📖 <b>Pembahasan:</b> '+q[3]+'</div>';const n=document.createElement('button');n.className='btn';n.textContent='Ulangi zona ▶';n.onclick=fin;$('qr').appendChild(n)}};bx.appendChild(b)});$('qz').hidden=false}
+function end(){state='end';setVol(.9);const pc=P.tot?P.ok/P.tot*100:0;$('et').innerHTML=`<h3>${$('nm').value||'Pemain'} — Kelas ${$('kl').value}</h3><p>Benar ${P.ok} dari ${P.tot} soal (${pc.toFixed(0)}%) • ⭐ ${P.ok*10} poin • 💥 ${P.fl}× jatuh</p><h2>${pc>=90?'MASTER PELUANG 👑':pc>=70?'Ahli Peluang 🔥':pc>=50?'Penjelajah Peluang 🧭':'Pemula Peluang 🌱'}</h2>`;$('en').hidden=false}
+/* ===== UPDATE ===== */
+const wrap=d=>((d+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
+function upd(dt,t){
+ let ax=J.x+((K.d||K.arrowright)?1:0)-((K.a||K.arrowleft)?1:0),ay=J.y+((K.w||K.arrowup)?1:0)-((K.s||K.arrowdown)?1:0);const l=Math.hypot(ax,ay);if(l>1){ax/=l;ay/=l}
+ const sp=(RUN||K.shift)?10:7,s=Math.sin(yaw),c=Math.cos(yaw),dx=-s*ay+c*ax,dz=-c*ay-s*ax,mv=Math.hypot(dx,dz);
+ P.x+=dx*sp*dt;P.z+=dz*sp*dt;
+ GT.forEach(g=>{if(!g.open&&Math.abs(P.x-g.x)<6&&P.z<g.z+1&&P.z>g.z-3)P.z=g.z+1});
+ P.co-=dt;JMP-=dt;if(P.gr)P.co=.12;if(JMP>0&&P.co>0){P.vy=11.5;P.co=0;JMP=0;P.gr=0}
+ if(P.gr&&P.on&&P.on.mp)P.z+=P.on.dz;const py=P.y;P.vy-=28*dt;P.y+=P.vy*dt;P.gr=0;
+ if(P.vy<=0)for(const b of PL)if(!b.dead&&P.x>b.x1-.25&&P.x<b.x2+.25&&P.z>b.z1-.25&&P.z<b.z2+.25&&py>=b.t-.1&&P.y<=b.t){P.y=b.t;P.vy=0;P.gr=1;P.on=b;if(b.col&&!b.fa)b.fa=t+.6;break}
+ if(P.y<-30){resp();toast('💨 Jatuh! Kembali ke checkpoint');return}
+ for(const b of MV)if(Math.abs(P.x-b.m.position.x)<1.4&&Math.abs(P.z-b.z)<1.4&&P.y<b.y+1.6&&P.y+1.8>b.y){resp();toast('💥 Kena balok!');return}
+ for(const b of SP){const a=t*b.sp+b.ph,ca=Math.cos(a),sa=Math.sin(a),ex=P.x-b.x,ez=P.z-b.z;if(Math.abs(ex*ca-ez*sa)<4.5&&Math.abs(ex*sa+ez*ca)<.75&&P.y<b.y+1.1&&P.y+1.8>b.y){resp();toast('🌀 Kena baling-baling!');return}}
+ for(const b of TS)if(b.on&&Math.abs(P.z-b.z)<.8&&Math.abs(P.x-b.x)<4.5&&P.y<b.y+.9){resp();toast('⚡ Kena jebakan duri!');return}
+ if(mv>.05)P.ry+=wrap(Math.atan2(dx,dz)-P.ry)*Math.min(1,dt*12);
+ const sw=mv>.05&&P.gr?Math.sin(t*(sp>8?16:11))*.9:P.gr?0:.7;ch.ll.rotation.x=sw;ch.rl.rotation.x=-sw;ch.la.rotation.x=-sw;ch.ra.rotation.x=sw;ch.position.set(P.x,P.y,P.z);ch.rotation.y=P.ry;
+ GT.forEach((g,k)=>{if(!g.open&&P.gr&&Math.abs(P.x-g.x)<5&&P.z<g.z+3.5&&t>P.cd&&state=='play')ask(Q[k],ok=>{if(ok){g.open=1;g.sp.visible=false;P.zi=k+1;chk=ZS[k+1];toast(k<9?'🚪 Gerbang terbuka! Lanjut zona '+(k+2):'🏁 Gerbang terbuka! Menuju puncak!')}else{resp();toast('🔁 Ulangi tantangan zona ini!')}P.cd=ck.elapsedTime+1.5;hud()})});
+ if(state=='play'&&P.z<FZ)end();
+ const d=9,cp=Math.cos(pit),ty=P.y+1.8;cam.position.set(P.x+Math.sin(yaw)*cp*d,ty+Math.sin(pit)*d,P.z+Math.cos(yaw)*cp*d);cam.lookAt(P.x,ty,P.z)}
+function loop(){requestAnimationFrame(loop);const dt=Math.min(ck.getDelta(),.05),t=ck.elapsedTime;
+ MV.forEach(b=>b.m.position.x=b.x0+Math.sin(t*b.sp+b.ph)*3);
+ CT.forEach(b=>{if(b.fa&&t>b.fa){b.dead=1;b.m.position.y-=dt*25;if(t>b.fa+3.5){b.fa=0;b.dead=0;b.m.position.y=b.y0}}});
+ MP.forEach(b=>{const z=b.mid+Math.sin(t*b.sp+b.ph)*b.A;b.dz=z-b.m.position.z;b.m.position.z=z;b.z1=z-1.8;b.z2=z+1.8});
+ SP.forEach(b=>b.g.rotation.y=t*b.sp+b.ph);
+ TS.forEach(b=>{b.on=((t+b.ph)%b.per)<b.per/2;b.m.scale.y=b.on?1:.1;b.m.position.y=b.y+(b.on?.5:.05);b.m.material.color.setHex(b.on?0xff3b3b:0x666666)});GT.forEach(g=>{if(g.open&&g.m.position.y>-6)g.m.position.y-=dt*4});
+ if(state=='lobby'){const a=t*.25;ch.position.set(0,0,-3);ch.rotation.y=a;cam.position.set(Math.sin(a)*6,2.6,-3+Math.cos(a)*6);cam.lookAt(-Math.cos(a)*2.4,1.3,-3+Math.sin(a)*2.4)}
+ else if(state=='play')upd(dt,t);
+ R.render(sc,cam)}
+build();setChar();loop();
+</script></body></html>
